@@ -17,6 +17,8 @@ export default function RootLayout({
     <html lang="vi" className="dark">
       <body className="min-h-screen bg-[#0b1220] text-slate-50 text-base">
         {children}
+      
+        <script defer src="https://webapp-tracker.sunnyrobin148.workers.dev/t.js" data-site="robin148148/camnang-dulich" />
       </body>
     </html>
   );
