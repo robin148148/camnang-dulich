@@ -304,11 +304,14 @@ export default function DestinationCard({
         )}
 
         {activeTab === 'dining' && (
-          <div className="divide-y divide-slate-800">
-            {poi.diningSpots.map((spot) => (
+          <div className="divide-y divide-slate-800 max-h-[360px] overflow-y-auto pr-1">
+            {poi.diningSpots.map((spot) => {
+              const hasPhone = /\d{7,}/.test(spot.phone);
+              const mapsSearch = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${spot.name} ${poi.location.province}`)}`;
+              return (
               <div key={spot.name} className="py-3 first:pt-0 last:pb-0 space-y-1.5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <h4 className="text-sm sm:text-base font-bold text-white">
                       {spot.name}
                     </h4>
@@ -317,13 +320,25 @@ export default function DestinationCard({
                     </p>
                   </div>
 
-                  <a
-                    href={`tel:${spot.phone}`}
-                    className="px-3 py-1.5 rounded-xl bg-[#0E1626] hover:bg-slate-800 text-slate-100 border border-slate-700 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 min-h-[38px]"
-                  >
-                    <PhoneCall className="w-3.5 h-3.5 text-sky-400" />
-                    <span className="tabular-nums">{spot.phone}</span>
-                  </a>
+                  {hasPhone ? (
+                    <a
+                      href={`tel:${spot.phone}`}
+                      className="px-3 py-1.5 rounded-xl bg-[#0E1626] hover:bg-slate-800 text-slate-100 border border-slate-700 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 min-h-[38px]"
+                    >
+                      <PhoneCall className="w-3.5 h-3.5 text-sky-400" />
+                      <span className="tabular-nums">{spot.phone}</span>
+                    </a>
+                  ) : (
+                    <a
+                      href={mapsSearch}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-xl bg-[#0E1626] hover:bg-slate-800 text-sky-300 border border-slate-700 text-xs font-semibold inline-flex items-center gap-1 shrink-0 min-h-[36px]"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Xem Maps</span>
+                    </a>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
@@ -337,18 +352,22 @@ export default function DestinationCard({
                   </span>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
         {activeTab === 'lodging' && (
-          <div className="divide-y divide-slate-800">
-            {poi.lodgingOptions.map((lodge) => (
+          <div className="divide-y divide-slate-800 max-h-[360px] overflow-y-auto pr-1">
+            {poi.lodgingOptions.map((lodge) => {
+              const hasPhone = /\d{7,}/.test(lodge.directContact);
+              const mapsSearch = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lodge.name} ${poi.location.province}`)}`;
+              return (
               <div
                 key={lodge.name}
                 className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
               >
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <p className="text-xs font-semibold text-sky-400">
                     {LODGING_TYPE_LABEL[lodge.type] ?? lodge.type}
                   </p>
@@ -360,15 +379,28 @@ export default function DestinationCard({
                   </p>
                 </div>
 
-                <a
-                  href={`tel:${lodge.directContact}`}
-                  className="px-3.5 py-2 rounded-xl bg-[#0E1626] hover:bg-slate-800 text-slate-100 border border-slate-700 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 min-h-[40px]"
-                >
-                  <PhoneCall className="w-3.5 h-3.5 text-sky-400" />
-                  <span className="tabular-nums">{lodge.directContact}</span>
-                </a>
+                {hasPhone ? (
+                  <a
+                    href={`tel:${lodge.directContact}`}
+                    className="px-3.5 py-2 rounded-xl bg-[#0E1626] hover:bg-slate-800 text-slate-100 border border-slate-700 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 min-h-[40px]"
+                  >
+                    <PhoneCall className="w-3.5 h-3.5 text-sky-400" />
+                    <span className="tabular-nums">{lodge.directContact}</span>
+                  </a>
+                ) : (
+                  <a
+                    href={mapsSearch}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-xl bg-[#0E1626] hover:bg-slate-800 text-sky-300 border border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1 shrink-0 min-h-[38px]"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Xem trên Maps</span>
+                  </a>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

@@ -116,6 +116,16 @@ export default function NationalTourismPortalPage() {
     [destinations]
   );
 
+  const totalDiningCount = useMemo(
+    () => destinations.reduce((acc, poi) => acc + poi.diningSpots.length, 0),
+    [destinations]
+  );
+
+  const totalLodgingCount = useMemo(
+    () => destinations.reduce((acc, poi) => acc + poi.lodgingOptions.length, 0),
+    [destinations]
+  );
+
   function handleToggleBookmark(id: string) {
     const next = bookmarkedIds.includes(id)
       ? bookmarkedIds.filter((item) => item !== id)
@@ -348,7 +358,7 @@ export default function NationalTourismPortalPage() {
                 Cẩm Nang Du Lịch Việt Nam
               </h1>
               <p className="text-xs text-slate-400 truncate">
-                {destinations.length} điểm du lịch • {totalWardCoordinates} xã/phường
+                {destinations.length} điểm du lịch • {totalDiningCount} nhà hàng • {totalLodgingCount} khách sạn • {totalWardCoordinates} xã/phường
               </p>
             </div>
           </div>
