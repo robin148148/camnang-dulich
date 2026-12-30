@@ -63,6 +63,7 @@ export default function NationalTourismPortalPage() {
     useState<NationalDestinationPOI | null>(null);
   const [focusedWardTarget, setFocusedWardTarget] =
     useState<FocusedWardTarget | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'map' | 'both'>('list');
   const [sosActivePoi, setSosActivePoi] = useState<NationalDestinationPOI>(
     INITIAL_DESTINATIONS[0]
   );
@@ -299,20 +300,26 @@ export default function NationalTourismPortalPage() {
       lng: poi.coordinates.lng,
     });
     setSosActivePoi(poi);
-    const mapEl = document.getElementById('national-gis-map-section');
-    if (mapEl) {
-      mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (viewMode === 'list') setViewMode('map');
+    setTimeout(() => {
+      const mapEl = document.getElementById('national-gis-map-section');
+      if (mapEl) {
+        mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
   }
 
   function handleFocusSpecificWardOnMap(target: FocusedWardTarget) {
     setSelectedMapPoi(target.poi);
     setFocusedWardTarget(target);
     setSosActivePoi(target.poi);
-    const mapEl = document.getElementById('national-gis-map-section');
-    if (mapEl) {
-      mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (viewMode === 'list') setViewMode('map');
+    setTimeout(() => {
+      const mapEl = document.getElementById('national-gis-map-section');
+      if (mapEl) {
+        mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
   }
 
   function handleOpenSOSForPoi(poi: NationalDestinationPOI) {
@@ -404,7 +411,67 @@ export default function NationalTourismPortalPage() {
           onResetAll={handleResetAllFilters}
         />
 
-        {/* Section 2: Interactive Map */}
+        {/* View Mode Switcher: Clean Separation of List vs Map */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#111A2E] border border-slate-800 gap-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-sky-600 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <List className="w-4 h-4" />
+              <span>Danh sách ({filteredDestinations.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setViewMode('map')}
+              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                viewMode === 'map'
+                  ? 'bg-sky-600 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Map className="w-4 h-4" />
+              <span>Bản đồ GIS</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setViewMode('both')}
+              className={`hidden sm:inline-flex px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold items-center gap-1.5 transition-colors ${
+                viewMode === 'both'
+                  ? 'bg-sky-600 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <span>Bản đồ + Danh sách</span>
+            </button>
+          </div>
+
+          {selectedProvince !== 'ALL' && (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-500/35 text-xs sm:text-sm text-sky-200 font-semibold">
+              <span>
+                Đang xem: <strong className="text-white">{selectedProvince}</strong>
+                {selectedWard !== 'ALL' ? ` • ${selectedWard}` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleSelectProvince('ALL')}
+                className="text-sky-400 hover:underline ml-1"
+              >
+                Đổi tỉnh
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Section 2: Interactive Map (shown when map or both mode is active) */}
+        {(viewMode === 'map' || viewMode === 'both') && (
         <section id="national-gis-map-section" className="space-y-2.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-base sm:text-lg font-bold text-white">
@@ -433,8 +500,10 @@ export default function NationalTourismPortalPage() {
             onOpenSOS={handleOpenSOSForPoi}
           />
         </section>
+        )}
 
         {/* Section 3: Destination Cards Grid with Pagination */}
+        {(viewMode === 'list' || viewMode === 'both') && (
         <section id="destination-cards-section" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <div>
@@ -520,6 +589,7 @@ export default function NationalTourismPortalPage() {
             </>
           )}
         </section>
+        )}
       </main>
 
       {/* Clean 4-Button Mobile Bottom Navigation */}
@@ -533,13 +603,18 @@ export default function NationalTourismPortalPage() {
           className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 active:bg-slate-800 min-h-[48px]"
         >
           <SlidersHorizontal className="w-4 h-4 text-sky-400" />
-          <span className="text-xs font-semibold mt-0.5">Bộ lọc</span>
+          <span className="text-xs font-semibold mt-0.5">Chọn nơi</span>
         </button>
 
         <button
           type="button"
-          onClick={() => scrollToSection('national-gis-map-section')}
-          className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 active:bg-slate-800 min-h-[48px]"
+          onClick={() => {
+            setViewMode('map');
+            setTimeout(() => scrollToSection('national-gis-map-section'), 60);
+          }}
+          className={`flex flex-col items-center justify-center py-1.5 rounded-xl active:bg-slate-800 min-h-[48px] ${
+            viewMode === 'map' ? 'bg-sky-600/20 text-sky-300' : 'text-slate-200'
+          }`}
         >
           <Map className="w-4 h-4 text-sky-400" />
           <span className="text-xs font-semibold mt-0.5">Bản đồ</span>
@@ -547,12 +622,17 @@ export default function NationalTourismPortalPage() {
 
         <button
           type="button"
-          onClick={() => scrollToSection('destination-cards-section')}
-          className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 active:bg-slate-800 min-h-[48px]"
+          onClick={() => {
+            setViewMode('list');
+            setTimeout(() => scrollToSection('destination-cards-section'), 60);
+          }}
+          className={`flex flex-col items-center justify-center py-1.5 rounded-xl active:bg-slate-800 min-h-[48px] ${
+            viewMode === 'list' ? 'bg-sky-600/20 text-sky-300' : 'text-slate-200'
+          }`}
         >
           <List className="w-4 h-4 text-sky-400" />
           <span className="text-xs font-semibold mt-0.5">
-            Danh sách ({filteredDestinations.length})
+            Kết quả ({filteredDestinations.length})
           </span>
         </button>
 
