@@ -79,10 +79,13 @@ export interface MicroWeatherItem {
   humidityPercent: number;
   precipitationMm: number;
   windSpeedKmh: number;
+  windGustKmh?: number;
   cloudCoverPercent: number;
   cloudHuntingIndex: number; // 0 - 100%
   scenicBeautyScore: number; // 0 - 100%
   weatherConditionLabel: string;
+  modelAgreement?: string;   // "Tốt" | "Trung bình" | "Thấp" (ECMWF/GFS/ICON)
+  rainConsensus?: string;    // VD: "0/3 mô hình mưa (tạnh ráo)"
   safetyAlertLevel: 'normal' | 'caution' | 'warning';
   safetyAlertMessage: string;
   updatedAt: string;

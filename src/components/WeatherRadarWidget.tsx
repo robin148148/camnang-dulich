@@ -241,6 +241,31 @@ export default function WeatherRadarWidget({
         </div>
       </div>
 
+      {/* Multi-Model Consensus Strip (ECMWF / GFS / ICON) */}
+      {(activeWeather.modelAgreement || activeWeather.rainConsensus) && (
+        <div className="rounded-xl bg-[#0E1626] border border-slate-800 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-slate-300">
+            <strong className="text-sky-400">Đối chiếu 3 mô hình:</strong>{' '}
+            {activeWeather.rainConsensus ?? 'Open-Meteo'}
+            {activeWeather.windGustKmh ? ` • Gió giật ${activeWeather.windGustKmh} km/h` : ''}
+          </span>
+          {activeWeather.modelAgreement && (
+            <span
+              className={cn(
+                'px-2 py-0.5 rounded-full font-semibold',
+                activeWeather.modelAgreement === 'Tốt'
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : activeWeather.modelAgreement === 'Trung bình'
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : 'bg-red-500/20 text-red-300'
+              )}
+            >
+              Đồng thuận: {activeWeather.modelAgreement}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Safety Alert Box */}
       <div
         className={cn(

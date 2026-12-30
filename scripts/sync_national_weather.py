@@ -35,8 +35,11 @@ def fetch_open_meteo_batch(coords_list: list[tuple[float, float]]) -> list[dict]
     params = {
         "latitude": lats,
         "longitude": lngs,
-        "current": "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,cloud_cover,weather_code",
-        "timezone": "Asia/Bangkok",
+        "current": "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,cloud_cover,weather_code",
+        "daily": "temperature_2m_max,precipitation_sum,wind_gusts_10m_max",
+        "models": "ecmwf_ifs025,gfs_seamless,icon_seamless",
+        "forecast_days": 3,
+        "timezone": "Asia/Ho_Chi_Minh",
     }
 
     if HAS_REQUESTS:
@@ -208,15 +211,37 @@ def main() -> int:
             lng = float(poi["coordinates"]["lng"])
 
             current = payload.get("current", {}) if isinstance(payload, dict) else {}
+            daily = payload.get("daily", {}) if isinstance(payload, dict) else {}
             is_highland = category == "mountain_trekking" or poi["location"]["region"] == "TayNguyen"
 
-            temp_c = round(float(current.get("temperature_2m", 19.5 if is_highland else 27.5)), 1)
-            humidity = int(round(float(current.get("relative_humidity_2m", 84 if is_highland else 74))))
-            precipitation = round(float(current.get("precipitation", 0.0)), 1)
-            wind_kmh = round(float(current.get("wind_speed_10m", 9.0 if is_highland else 12.5)), 1)
-            cloud_cover = int(round(float(current.get("cloud_cover", 55 if is_highland else 35))))
-            weather_code = int(current.get("weather_code", 2))
+            def _cur_val(field: str, default: float) -> float:
+                for suf in ("_ecmwf_ifs025", "_gfs_seamless", "_icon_seamless", ""):
+                    v = current.get(f"{field}{suf}")
+                    if v is not None:
+                        return float(v)
+                return default
+
+            temp_c = round(_cur_val("temperature_2m", 19.5 if is_highland else 27.5), 1)
+            humidity = int(round(_cur_val("relative_humidity_2m", 84 if is_highland else 74)))
+            precipitation = round(_cur_val("precipitation", 0.0), 1)
+            wind_kmh = round(_cur_val("wind_speed_10m", 9.0 if is_highland else 12.5), 1)
+            wind_gust_kmh = round(_cur_val("wind_gusts_10m", wind_kmh * 1.4), 1)
+            cloud_cover = int(round(_cur_val("cloud_cover", 55 if is_highland else 35)))
+            weather_code = int(_cur_val("weather_code", 2))
             updated_at = current.get("time", now_iso)
+
+            # Đối chiếu đồng thuận 3 mô hình (ECMWF, GFS, ICON) cho hôm nay
+            m_keys = ("ecmwf_ifs025", "gfs_seamless", "icon_seamless")
+            m_tmax = [float(daily.get(f"temperature_2m_max_{m}", [None])[0]) for m in m_keys if daily.get(f"temperature_2m_max_{m}") and daily.get(f"temperature_2m_max_{m}")[0] is not None]
+            m_rain = [float(daily.get(f"precipitation_sum_{m}", [None])[0]) for m in m_keys if daily.get(f"precipitation_sum_{m}") and daily.get(f"precipitation_sum_{m}")[0] is not None]
+            spread = (max(m_tmax) - min(m_tmax)) if len(m_tmax) >= 2 else 0.0
+            rain_cnt = sum(1 for r in m_rain if r >= 0.5)
+            model_agreement = "Tốt" if (spread <= 2.5 and (rain_cnt == 0 or rain_cnt == len(m_rain))) else ("Trung bình" if spread <= 4.0 else "Thấp")
+            rain_consensus = (
+                f"{rain_cnt}/{len(m_rain)} mô hình mưa ({min(m_rain):.1f}–{max(m_rain):.1f} mm)"
+                if m_rain and rain_cnt > 0
+                else (f"0/{len(m_rain)} mô hình mưa (tạnh ráo)" if m_rain else "Open-Meteo")
+            )
 
             cloud_hunting_idx, scenic_score = compute_cloud_hunting_and_scenic(
                 category=category,
@@ -248,10 +273,13 @@ def main() -> int:
                 "humidityPercent": humidity,
                 "precipitationMm": precipitation,
                 "windSpeedKmh": wind_kmh,
+                "windGustKmh": wind_gust_kmh,
                 "cloudCoverPercent": cloud_cover,
                 "cloudHuntingIndex": cloud_hunting_idx,
                 "scenicBeautyScore": scenic_score,
                 "weatherConditionLabel": condition_label,
+                "modelAgreement": model_agreement,
+                "rainConsensus": rain_consensus,
                 "safetyAlertLevel": alert_level,
                 "safetyAlertMessage": alert_message,
                 "updatedAt": updated_at,
@@ -287,10 +315,13 @@ def main() -> int:
                     "humidityPercent": w_hum,
                     "precipitationMm": precipitation,
                     "windSpeedKmh": wind_kmh,
+                    "windGustKmh": wind_gust_kmh,
                     "cloudCoverPercent": cloud_cover,
                     "cloudHuntingIndex": w_cloud_idx,
                     "scenicBeautyScore": w_scenic,
                     "weatherConditionLabel": condition_label,
+                    "modelAgreement": model_agreement,
+                    "rainConsensus": rain_consensus,
                     "safetyAlertLevel": alert_level,
                     "safetyAlertMessage": alert_message,
                     "updatedAt": updated_at,
